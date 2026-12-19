@@ -7,7 +7,7 @@
 주보 틀(2026년 기준): 2~3쪽 예배순서, 4쪽 '성경말씀'(개역개정·메시지 본문), 8쪽 '공동체 소식'.
   · 묶음 제목(예배로 나아감 …)과 광고 제목은 제목용 글꼴(Cafe24Dangdanghae)
   · 순서 한 줄은 '이름 ······ 내용 ······ 담당'
-  · 인도자/성도들/다같이 표시는 작은 글씨(10pt)로 왼쪽에
+  · 인도자/성도들/다같이(성찬 때는 집례자/회 중) 표시는 작은 글씨(10~11pt)로 왼쪽에
 PDF는 3개월 뒤 지워지지만, 뽑아 둔 json은 계속 남겨 지난 주보 목록으로 씁니다.
 같은 주일의 주보가 여러 글로 올라와 있으면(고쳐서 새 글로 다시 올린 경우) 가장 나중 것만 남깁니다.
 """
@@ -23,8 +23,9 @@ PDF_DIR, OUT = 'pdf', 'order'
 SITE = 'https://theway.news'
 UA = 'Mozilla/5.0 (compatible; GilmokChurchSite/1.0; +https://theway.news)'
 KST = timezone(timedelta(hours=9))
-ROLES = ('인도자', '성도들', '다같이')
+ROLES = ('인도자', '성도들', '다같이', '집례자', '회중')   # 집례자·회중은 성찬 순서(공동교독)에서
 HEAD_FONT = 'Dangdanghae'
+ROLE_SIZE = 11.5     # 이보다 작으면 역할 표시로 봄 (보통 10pt, '회 중'은 11pt, 본문은 12pt부터)
 
 
 # 글꼴에 글자 정보가 빠져 (cid:번호)로 나오는 기호 (2026.9.6 주보에서 확인)
@@ -148,11 +149,12 @@ def parse_order(pages):
             if item is None:
                 continue
             # 작은 글씨의 역할 표시 (줄 앞에 붙어 있으면 떼어 냄)
-            small = [c for c in l['chars'] if c['size'] <= 10.5 and c['text'].strip()]
+            small = [c for c in l['chars'] if c['size'] <= ROLE_SIZE and c['text'].strip()]
             t = l['text']
-            if small and text_of(small) in ROLES:
-                labels.append((l['y'], text_of(small)))
-                rest = [c for c in l['chars'] if c['size'] > 10.5]
+            role = text_of(small).replace(' ', '') if small else ''   # '회 중'처럼 벌려 쓴 것도
+            if role in ROLES:
+                labels.append((l['y'], role))
+                rest = [c for c in l['chars'] if c['size'] > ROLE_SIZE]
                 if not rest:
                     continue
                 t = text_of(rest)
